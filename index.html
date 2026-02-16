@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy New Year Bé Yêu 💖</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    height:100vh;
+    overflow:hidden;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#ffd1e6,#e0c3fc,#c2f0ff);
+    background-size:400% 400%;
+    animation:bgMove 12s ease infinite;
+}
+
+@keyframes bgMove{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+
+.open-btn{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    padding:15px 30px;
+    background:#ff80ab;
+    border:none;
+    border-radius:40px;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(255,105,180,0.5);
+    transition:0.3s;
+    z-index:2;
+}
+
+.open-btn:hover{
+    transform:translate(-50%,-50%) scale(1.05);
+}
+
+.card{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0);
+    width:90%;
+    max-width:360px;
+    padding:25px;
+    background:rgba(255,255,255,0.3);
+    backdrop-filter:blur(20px);
+    border-radius:25px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.2);
+    transition:0.6s;
+    z-index:2;
+}
+
+.card.show{
+    transform:translate(-50%,-50%) scale(1);
+}
+
+.card img{
+    width:160px;
+    height:160px;
+    object-fit:cover;
+    border-radius:20px;
+    margin-bottom:15px;
+    box-shadow:0 0 25px hotpink;
+}
+
+.card h1{
+    color:#ff4b91;
+    font-size:22px;
+    margin-bottom:10px;
+}
+
+.card p{
+    color:#5c5470;
+    font-size:14px;
+    line-height:1.6;
+}
+
+/* Hoa rơi */
+.flower{
+    position:absolute;
+    font-size:18px;
+    animation:fall linear forwards;
+}
+@keyframes fall{
+    from{transform:translateY(-10vh);opacity:1;}
+    to{transform:translateY(110vh);opacity:0;}
+}
+
+/* Tim bay */
+.heart{
+    position:absolute;
+    font-size:16px;
+    animation:float linear forwards;
+}
+@keyframes float{
+    from{transform:translateY(100vh);opacity:1;}
+    to{transform:translateY(-10vh);opacity:0;}
+}
+
+/* Canvas pháo hoa */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    pointer-events:none;
+    z-index:1;
+}
+
+/* Dialog xác nhận */
+.dialog{
+    margin-top:15px;
+    font-size:14px;
+}
+.dialog button{
+    margin:5px;
+    padding:8px 16px;
+    border:none;
+    border-radius:20px;
+    cursor:pointer;
+    background:#ff80ab;
+    color:white;
+    transition:0.2s;
+}
+#noBtn:hover{
+    pointer-events:none;
+    opacity:0.6;
+}
+
+/* star background */
+.star{
+    position:fixed;
+    width:2px;
+    height:2px;
+    background:#fff;
+    border-radius:50%;
+    z-index:0;
+}
+
+/* launch countdown overlay */
+.launch-countdown{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    font-size:10vw;
+    color:rgba(255,182,193,0.8); /* pale pink */
+    text-shadow:0 0 20px rgba(255,182,193,0.8);
+    background:rgba(0,0,0,0.7);
+    z-index:5;
+}
+
+/* night mode when fireworks begin */
+body.night{
+    background:#000!important;
+}
+
+/* message shown over fireworks */
+.fireworks-msg{
+    position:fixed;
+    top:10%;
+    width:100%;
+    text-align:center;
+    font-size:6vw;
+    color:hotpink;
+    opacity:0;
+    display:none;
+    z-index:5;
+    animation:blinkText 1s infinite;
+}
+@keyframes blinkText{
+    0%,100%{opacity:0;}
+    50%{opacity:1;}
+}
+</style>
+</head>
+
+<body>
+
+<button class="open-btn" onclick="openCard()">💌 Bấm vào đây nha Uyn bé xíu💖</button>
+
+<div class="card" id="card">
+    <img src="photo.jpg">
+    <h1>Happy New Year Bé Yêu 💖</h1>
+    <p>
+        Cảm ơn Ebe đã ở bên Abe suốt thời gian qua.
+        Năm mới rồi, anh chỉ mong em luôn vui vẻ và hạnh phúc.
+        Hy vọng chúng ta sẽ có thêm thật nhiều kỷ niệm đẹp.
+        Anh thương em nhiều hơn mỗi ngày 🥰. 
+        Yêu Ebe của a nhiều lắm 💖.
+    </p>
+    <!-- hộp thoại xác nhận chơi pháo hoa -->
+    <div class="dialog" id="confirmDialog">
+        <p>Ebe iu có muốn xem pháo hoa cùng a không?</p>
+        <button id="noBtn">Khôm</button>
+        <button id="yesBtn">Em đồng ý</button>
+    </div>
+</div>
+
+<audio id="bgm" loop>
+    <source src="hpny.mp3" type="audio/mpeg">
+</audio>
+
+<canvas id="fireworks"></canvas>
+<!-- countdown before fireworks -->
+<div id="launchCountdown" class="launch-countdown"></div>
+<!-- blinking message during fireworks -->
+<div id="fireworksMsg" class="fireworks-msg">Uyn bé xíu 💖</div>
+
+<script>
+
+/* MỞ CARD */
+function openCard(){
+    document.querySelector(".open-btn").style.display="none";
+    document.getElementById("card").classList.add("show");
+    // music will start when user agrees to fireworks
+}
+
+
+/* HOA */
+function flower(){
+    const f=document.createElement("div");
+    f.className="flower";
+    f.innerHTML="🌸";
+    f.style.left=Math.random()*100+"vw";
+    f.style.animationDuration=(4+Math.random()*3)+"s";
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),7000);
+}
+setInterval(flower,700);
+
+/* TIM */
+function heart(){
+    const h=document.createElement("div");
+    h.className="heart";
+    h.innerHTML="💗";
+    h.style.left=Math.random()*100+"vw";
+    h.style.animationDuration=(4+Math.random()*3)+"s";
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),7000);
+}
+setInterval(heart,900);
+
+/* PHÁO HOA */
+const canvas=document.getElementById("fireworks");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=window.innerWidth;
+    canvas.height=window.innerHeight;
+}
+resize();
+window.onresize=resize;
+
+let particles=[];
+
+function firework(){
+    // spawn several burst origins for variety
+    const origins = 2 + Math.floor(Math.random()*3); // 2-4 origins
+    for(let o=0;o<origins;o++){
+        const x=Math.random()*canvas.width;
+        const y=Math.random()*canvas.height/3;
+        const count = Math.floor(100 + Math.random()*200); // 100-300
+        const baseSpeed = 4 + Math.random()*6;
+
+        for(let i=0;i<count;i++){
+            particles.push({
+                x:x,
+                y:y,
+                angle:Math.random()*Math.PI*2,
+                speed:baseSpeed + Math.random()*4,
+                alpha:1,
+                size:1 + Math.random()*4
+            });
+        }
+    }
+}
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    particles.forEach((p,i)=>{
+        p.x+=Math.cos(p.angle)*p.speed;
+        p.y+=Math.sin(p.angle)*p.speed;
+        p.alpha-=0.015; // longer fade
+
+        // vivid colors with glow
+        const r = 200 + Math.random()*55;
+        const g = 200 + Math.random()*55;
+        const b = 200 + Math.random()*55;
+        ctx.fillStyle=`rgba(${r},${g},${b},${p.alpha})`;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `rgba(${r},${g},${b},${p.alpha})`;
+
+        ctx.beginPath();
+        const radius = p.size || 2;
+        ctx.arc(p.x,p.y,radius,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+        if(p.alpha<=0) particles.splice(i,1);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+
+// countdown overlay element
+const launchCountdown = document.getElementById("launchCountdown");
+
+// draw faint stars as background once
+function createStars(){
+    const starCount = 100;
+    for(let i=0;i<starCount;i++){
+        const s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = Math.random()*100 + 'vw';
+        s.style.top = Math.random()*100 + 'vh';
+        s.style.opacity = (0.2 + Math.random()*0.3).toString();
+        document.body.appendChild(s);
+    }
+}
+
+// will be started when user agrees (after countdown)
+function startFireworks(){
+    // switch background to night and hide card content
+    document.body.classList.add('night');
+    const card = document.getElementById('card');
+    if(card){
+        card.style.display = 'none';
+    }
+        // start background music
+    const bgm = document.getElementById('bgm');
+    if(bgm){ bgm.play(); }
+    createStars();
+    setInterval(firework,800); // more frequent bursts
+    animate();
+}
+
+// run a 3-2-1 countdown then call fireworks
+function runLaunchCountdown(){
+    let count = 3;
+    launchCountdown.style.display = 'flex';
+    launchCountdown.textContent = count;
+    const timer = setInterval(() => {
+        count--;
+        if(count > 0){
+            launchCountdown.textContent = count;
+        } else {
+            clearInterval(timer);
+            // hide card before splash
+            const card = document.getElementById('card');
+            if(card){ card.style.display='none'; }
+            // show Happy New Year splash then start fireworks
+            launchCountdown.textContent = '🎉 Happy New Year 🎉';
+            launchCountdown.style.fontSize = '8vw';
+            launchCountdown.style.color = 'hotpink';
+            setTimeout(() => {
+                launchCountdown.style.display = 'none';
+                // restore original size/color
+                launchCountdown.style.fontSize = '10vw';
+                launchCountdown.style.color = 'rgba(255,182,193,0.8)';
+                // show blinking message briefly
+                const msg = document.getElementById('fireworksMsg');
+                if(msg){
+                    msg.style.display='block';
+                    msg.style.opacity='1';
+                    setTimeout(()=>{ msg.style.opacity='0'; msg.style.display='none'; }, 1500);
+                }
+                startFireworks();
+            }, 1200);
+        }
+    }, 1000);
+}
+
+// dialog button handlers
+const noBtn=document.getElementById("noBtn");
+const yesBtn=document.getElementById("yesBtn");
+const dialog=document.getElementById("confirmDialog");
+
+noBtn.addEventListener("mouseover",()=>{
+    // hover disables click (handled by CSS pointer-events)
+});
+
+yesBtn.addEventListener("click",()=>{
+    dialog.style.display="none";
+    // play song right away
+    const bgm=document.getElementById('bgm');
+    if(bgm){ bgm.play(); }
+    runLaunchCountdown();
+});
+
+
+
+</script>
+
+</body>
+</html>
